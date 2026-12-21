@@ -1,0 +1,23 @@
+{
+  "name": "ai-knowledge-inbox",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Save notes and URLs, then ask questions answered from them with cited sources (a small hand-written RAG pipeline).",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w server\" \"npm run dev -w web\"",
+    "build": "npm run build -w server && npm run build -w web",
+    "test": "npm run test -w server && npm run test -w web",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
+    "eval": "npm run eval -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  }
+}
