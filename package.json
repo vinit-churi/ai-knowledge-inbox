@@ -2,13 +2,13 @@
   "name": "ai-knowledge-inbox",
   "private": true,
   "version": "1.0.0",
-  "description": "Save notes and URLs, then ask questions answered from them with cited sources (a small hand-written RAG pipeline).",
+  "description": "Save notes and URLs, then ask questions answered from them with cited sources (a small RAG pipeline without a framework).",
   "workspaces": [
     "server",
     "web"
   ],
   "engines": {
-    "node": ">=20.19"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "concurrently -n api,web -c blue,green \"npm run dev -w server\" \"npm run dev -w web\"",

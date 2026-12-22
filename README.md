@@ -2,7 +2,7 @@
 
 Save short notes and URLs, then ask questions that are answered **only from what you saved**, with numbered citations back to the exact stored passages.
 
-It is a small hand-written RAG pipeline: no LangChain, no vector database. The whole retrieval path is a few hundred lines you can read in one sitting, which was the point: every choice the brief asks about (chunking, vector storage, what breaks at scale) is visible in the code rather than hidden in a framework call.
+It is a small RAG pipeline without a framework: no LangChain, no vector database. The whole retrieval path is a few hundred lines you can read in one sitting, which was the point: every choice the brief asks about (chunking, vector storage, what breaks at scale) is visible in the code rather than hidden in a framework call.
 
 ![Screenshot of the app](docs/screenshot.png)
 
@@ -12,7 +12,7 @@ It is a small hand-written RAG pipeline: no LangChain, no vector database. The w
 
 ## Run it
 
-Needs Node 20.19 or newer (developed and tested on Node 26) and an OpenAI API key (or any OpenAI-compatible provider, see `.env.example`).
+Needs Node 22.22+, 24.15+ or 26 (a clean install, the tests and the build were checked on all three) and an OpenAI API key (or any OpenAI-compatible provider, see `.env.example`).
 
 ```bash
 npm install
@@ -277,9 +277,9 @@ The `retrieved` line is the most useful one: chunk ids and scores answer "why di
 
 ## Evaluation
 
-`npm run eval` ingests a hand-written 12-item inbox (short notes and three multi-section documents) and asks 17 questions: 13 answerable, 3 the inbox cannot answer, and 1 with a false premise. One item contains an injected "ignore all previous instructions" line. Expected values were written by hand before the first run.
+`npm run eval` ingests a made-up 12-item inbox (short notes and three multi-section documents) and asks 17 questions: 13 answerable, 3 the inbox cannot answer, and 1 with a false premise. One item contains an injected "ignore all previous instructions" line. Expected answers were fixed before the first run.
 
-Result of the run on 21 December 2026, with `gemini-embedding-001` and `gemini-flash-lite-latest` through Gemini's OpenAI-compatible endpoint (the key I had available; the defaults in `.env.example` are OpenAI's `text-embedding-3-small` and `gpt-6-luna`, and the evaluation has not been run against those):
+Result of the runs on 21 and 22 December 2026 (the same both times), with `gemini-embedding-001` and `gemini-flash-lite-latest` through Gemini's OpenAI-compatible endpoint (the key I had available; the defaults in `.env.example` are OpenAI's `text-embedding-3-small` and `gpt-6-luna`, and the evaluation has not been run against those):
 
 | Check | Result |
 |---|---|
@@ -335,8 +335,23 @@ The first things to break are operational, not algorithmic.
 | PDF ingestion | First content type to add; needs its own extractor |
 | Docker, CI | When there is something to deploy |
 
-## AI assistance
+## How this was built, and what went wrong
 
-This project was built with an AI coding assistant (Claude Code). Before writing code I had it research the design space with sources (chunking studies, vector-store measurements, OWASP's SSRF guidance, RFC 9457), and the decisions above follow that research. The assistant wrote the code and tests under that design.
+I did not know much about RAG when I got this task, and I built it with an AI coding assistant, Claude Code. It wrote the code, the tests and most of this README. I would rather say that plainly than have you guess.
 
-What was verified, and how: the test suites run offline with deterministic fake providers; expected values in the chunker, ranking and citation tests were written by hand rather than copied from output; the app was run end to end against a real provider with real pages (the SQLite, React and Wikipedia pages in the screenshot); and the evaluation above was run once, with its expected values fixed beforehand. Inspecting the stored chunks from those real pages found three extraction and chunking flaws (an orphaned title chunk, bullets detached from their text, code lines glued together), which were fixed and covered by tests.
+**How the work was split.** I started with research instead of code: I had Claude put together a sourced report on how a small RAG system should be built (chunking studies, vector-store measurements, OWASP's SSRF guidance), then had it build from that report. I set the direction and the scope, including leaving out deployment because the brief does not ask for it, and had the finished app checked again before submitting. I have been studying the pipeline alongside the build.
+
+**What went wrong.** The first version had real mistakes. These were found by running the app on real pages and clean machines, not by the test suite as first written:
+
+| What was wrong | How it showed up | What changed |
+|---|---|---|
+| Chunks from real web pages were messy: a heading alone in its own chunk, bullets separated from their text, code lines glued together | Reading the stored chunks of real pages | Small fragments merge into a neighbour; the extractor handles lists and code blocks; tests added |
+| At most 3 chunks per item was a hard limit | A question about one long article got 3 sources although 6 were allowed | The limit is now soft: free slots are filled with the next best chunks; test added |
+| The "page has no readable text" limit was too strict (200 characters) | `example.com`, a valid short page, was rejected | Lowered to 100, with a clearer message |
+| A wrong API key was reported as "provider could not be reached" | Starting the app with an invalid key | Bad key, unknown model and rate limit now have separate messages |
+| This README claimed Node 20 support without a test | A clean install on Node 20, where the tests crash | The supported versions are corrected and were each tested |
+| `npm install` could fail on a machine without Python and a C++ compiler | A clean install in a minimal container | `.npmrc` skips the unneeded source build, because the SQLite package ships ready-made binaries |
+
+One is not fixed: a very long page can still exceed the provider's rate limit (see "Known limitations").
+
+**What I took from it:** a RAG app can pass its tests and still retrieve badly, because the quality depends on what the chunks look like. Reading the stored chunks was the most useful check in the project.

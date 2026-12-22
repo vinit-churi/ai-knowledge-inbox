@@ -1,6 +1,6 @@
 /**
- * A small hand-written evaluation set: a made-up personal inbox and questions about it.
- * Every expected value was written by hand before running the pipeline.
+ * A small evaluation set: a made-up personal inbox and questions about it.
+ * Every expected value was fixed before running the pipeline.
  */
 export interface EvalItem {
   key: string;
